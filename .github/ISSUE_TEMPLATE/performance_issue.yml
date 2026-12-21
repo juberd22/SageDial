@@ -1,0 +1,43 @@
+name: Performance issue
+description: Report lag, scrolling jitter, high memory usage, or slow startup
+labels: ["performance"]
+body:
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Affected screen
+      options:
+        - Keypad / T9 search
+        - Recents
+        - Contacts
+        - Call Details
+        - Create / Save Contact
+        - Incoming / Ongoing Call
+        - Settings
+        - Cold startup
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device model & Android version
+      placeholder: e.g. Samsung Galaxy A30s, Android 11
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build type
+      options:
+        - Release (R8)
+        - Debug
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / measurements
+      description: Approximate contact/call-log size, refresh rate mode, and any `adb shell dumpsys gfxinfo` output (redacted).
+    validations:
+      required: true

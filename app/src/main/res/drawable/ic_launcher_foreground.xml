@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal rounded chat-dialer glyph in warm linen -->
+    <path
+        android:fillColor="#FAF8F3"
+        android:pathData="M34,36 C34,30.48 38.48,26 44,26 L64,26 C69.52,26 74,30.48 74,36 L74,58 C74,63.52 69.52,68 64,68 L48,68 L36,78 L36,68 L44,68 C38.48,68 34,63.52 34,58 Z" />
+    <!-- 3x2 subtle keypad dots in sage green -->
+    <path android:fillColor="#5B7A62" android:pathData="M45,39 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#5B7A62" android:pathData="M54,39 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#5B7A62" android:pathData="M63,39 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#8C6B53" android:pathData="M45,49 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#5B7A62" android:pathData="M54,49 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#5B7A62" android:pathData="M63,49 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#5B7A62" android:pathData="M54,59 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+</vector>

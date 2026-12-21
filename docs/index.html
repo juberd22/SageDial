@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — SageDial</title>
+  <style>
+    :root {
+      --bg: #F6F4EE;
+      --surface: #FAF8F3;
+      --primary: #5B7A62;
+      --primary-soft: #DCE5DC;
+      --text: #2C2B27;
+      --muted: #6B675E;
+      --border: #E0DAD0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #181A17;
+        --surface: #1E211D;
+        --primary: #89AA8E;
+        --primary-soft: #2F4234;
+        --text: #ECE9E1;
+        --muted: #A5A095;
+        --border: #2F332D;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 28px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.9rem;
+      line-height: 1.25;
+    }
+    .date {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin: 0 0 24px;
+    }
+    h2 {
+      margin: 28px 0 10px;
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+    p, li { font-size: 0.98rem; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    code {
+      background: var(--primary-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.88em;
+    }
+    .highlight {
+      border-left: 3px solid var(--primary);
+      background: var(--bg);
+      padding: 12px 16px;
+      border-radius: 0 12px 12px 0;
+      margin: 16px 0 24px;
+    }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">SageDial · Offline by Design</span>
+    <h1>Privacy Policy</h1>
+    <p class="date">Effective Date: December 19, 2026</p>
+
+    <div class="highlight">
+      <strong>Short version:</strong> SageDial has <strong>no internet permission</strong>, zero ads, zero analytics, and never collects, uploads, or shares your personal data.
+    </div>
+
+    <h2>1. No Internet Access</h2>
+    <p>SageDial does not request <code>android.permission.INTERNET</code>. Android blocks the app from making network requests. There are no analytics SDKs, advertising networks, crash reporters, or cloud servers connected to this app.</p>
+
+    <h2>2. Permissions We Request and Why</h2>
+    <p>All data accessed through Android permissions stays strictly on your device:</p>
+    <ul>
+      <li><strong>Phone (<code>CALL_PHONE</code>, <code>READ_PHONE_STATE</code>):</strong> Used only when you tap Call to place calls directly and to detect available SIM cards on dual-SIM devices so you can pick which SIM to use.</li>
+      <li><strong>Call Log (<code>READ_CALL_LOG</code>):</strong> Used strictly on-device in the Recents tab so you can see recent calls and message unsaved numbers directly on WhatsApp. Call logs are never stored externally or transmitted.</li>
+      <li><strong>Contacts (<code>READ_CONTACTS</code>):</strong> Optional permission used strictly on-device to identify saved contacts and distinguish them from unsaved numbers in Recents.</li>
+      <li><strong>Default Phone App Role (<code>ROLE_DIALER</code> / <code>InCallService</code>):</strong> Optional. If you set SageDial as your default dialer, Android uses its in-call screen to manage incoming and outgoing calls locally on your device.</li>
+    </ul>
+
+    <h2>3. Data Stored Locally on Your Device</h2>
+    <p>Your preferences (default country code, WhatsApp app preference, SIM choice, direct-call toggle, theme, haptics, and custom message templates) are stored locally using Android Jetpack DataStore. Uninstalling the app or clearing app storage permanently removes all local data.</p>
+
+    <h2>4. Third-Party Apps &amp; User-Initiated Handoffs</h2>
+    <p>SageDial only hands off a phone number (and optional selected template text) when you explicitly tap a button:</p>
+    <ul>
+      <li><strong>WhatsApp / WhatsApp Business:</strong> Opened via Android's <code>https://wa.me/</code> intent. Messages sent there are governed by WhatsApp's own Privacy Policy.</li>
+      <li><strong>Android Telecom / Phone System:</strong> Used to place calls when you tap Call.</li>
+    </ul>
+
+    <h2>5. Children's Privacy</h2>
+    <p>SageDial does not collect personal information from anyone, including children under 13.</p>
+
+    <h2>6. Changes to This Policy</h2>
+    <p>If future updates change how SageDial handles permissions or data, this page will be updated with a new effective date prior to release.</p>
+
+    <h2>7. Contact</h2>
+    <p>Questions about this policy? Reach out at: <strong>your-email@example.com</strong></p>
+
+    <footer>
+      SageDial — Privacy Policy
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Copy this file to signing.properties (git-ignored) to sign release builds locally.
+# Alternatively, provide the SAGEDIAL_* environment variables in your shell or CI secrets.
+# NEVER commit signing.properties or any keystore file to version control.
+
+storeFile=
+storePassword=
+keyAlias=
+keyPassword=
