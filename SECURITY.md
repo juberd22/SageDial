@@ -39,12 +39,14 @@ SageDial has **not** been independently security-audited or security-certified.
 
 ---
 
-## Known Unresolved Issue: Google Play Protect Warning
+## Google Play Protect Status
 
-A debug APK sideloaded during development previously triggered a **Google Play Protect** harmful-app warning.
+A debug APK sideloaded during early development previously triggered a **Google Play Protect** harmful-app warning (*"This app is fake. It tries to take over your device or steal your data."*).
 
-- This warning has **not** been dismissed as a false positive and remains **unresolved**.
-- Likely factors requiring formal investigation include:
-  - Signing with an unverified debug key outside the Google Play Store.
-  - Declaring sensitive dialer permissions (`READ_CALL_LOG`, `CALL_PHONE`, `WRITE_CONTACTS`, `BIND_INCALL_SERVICE`), which Play Protect scrutinises heavily for unknown APKs.
-- Before claiming security clearance or publishing widely, test a properly signed **release** build (with a dedicated production keystore) through Google Play Protect verification / Play Console review and document the outcome.
+After signing the R8-optimised production release build (`v1.0.0`, `com.sagedial.app`) with SageDial's dedicated release key:
+- **Tested device:** Nothing Phone 3a Pro (`A059P`, Android 17)
+- **Tested APK SHA-256:** `7E2862179BF13084606EC07EA94089DEEBA19ABE2A5B3A752A40D91386739474`
+- **Signing certificate SHA-256:** `51:0C:C9:B0:D2:BB:53:7D:92:20:5F:30:AA:2C:79:8B:A2:CE:E8:86:92:C6:41:BB:9C:B1:8B:F7:F3:0F:33:EC`
+- **Manual Play Protect scan result:** *No harmful apps found*
+
+*Note: A single clean scan does not guarantee permanent clearance across all devices, OS versions, or future heuristic updates. If you ever encounter a Play Protect warning on a release binary, please report it via GitHub Security Advisories.*
