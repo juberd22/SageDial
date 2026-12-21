@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] - 2026-12-21
+
+### Changed
+- **Minimal Incoming Call redesign:** Rebuilt `IncomingCallView` to use SageDial's exact **Earth & Sage Material 3** theme tokens (`background`, `onBackground`, `surface`, `surfaceContainerLow`, `primary`, `error`, `tertiaryContainer`, `outlineVariant`) — zero hardcoded hex colors, zero gradients, and zero pulsing animations.
+- Works seamlessly in both Dark (*Deep Forest*) and Light (*Warm Linen*) themes with restrained `96 dp` avatar, balanced `68 dp` circular swipe-up/tap **Decline** & **Answer** controls, compact **Reply with message** & **Silence** pills, and a matching theme-native bottom sheet.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed

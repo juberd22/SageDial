@@ -2,18 +2,11 @@ package com.sagedial.app.ui.components
 
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,11 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -79,23 +69,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sagedial.app.call.ActiveCallUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-private val DeepBgTop = Color(0xFF0C140E)
-private val DeepBgMid = Color(0xFF16251A)
-private val DeepBgBottom = Color(0xFF0A0F0C)
-private val SageRing = Color(0xFF7FA886)
-private val SageAnswer = Color(0xFF3FA362)
-private val SageAnswerSoft = Color(0xFF21402B)
-private val ClayDecline = Color(0xFFC9554B)
-private val ClayDeclineSoft = Color(0xFF3D1F1D)
-private val WarmWhite = Color(0xFFF3F1EA)
-private val MutedSand = Color(0xFFB4B9AE)
 
 private val QuickRejectMessages = listOf(
     "Can't talk right now.",
@@ -159,178 +137,112 @@ fun IncomingCallView(
         }
     }
 
-    // Lightweight GPU-only pulse (graphicsLayer — no layout/recomposition cost)
-    val infiniteTransition = rememberInfiniteTransition(label = "incoming_pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.24f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse_scale"
-    )
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse_alpha"
-    )
-    val chevronOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = -10f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "chevron_offset"
-    )
-
     val hasSavedName = !uiState.callerName.isNullOrBlank()
-    val primaryTitle = if (hasSavedName) uiState.callerName.orEmpty() else uiState.number.ifBlank { "Unknown caller" }
+    val primaryTitle = if (hasSavedName) {
+        uiState.callerName.orEmpty()
+    } else {
+        uiState.number.ifBlank { "Unknown caller" }
+    }
     val secondaryNumber = if (hasSavedName && uiState.number.isNotBlank()) uiState.number else null
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(DeepBgTop, DeepBgMid, DeepBgBottom)
-                )
-            )
-            .safeDrawingPadding()
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top badges: Incoming indicator + optional SIM pill
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            // Upper-middle: Status label, optional SIM chip, restrained avatar, name & number
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Incoming call",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                uiState.simLabel?.let { sim ->
+                    Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF213426)
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .graphicsLayer {
-                                        alpha = 0.45f + (pulseAlpha * 1.1f).coerceAtMost(0.55f)
-                                    }
-                                    .clip(CircleShape)
-                                    .background(SageRing)
+                            Icon(
+                                imageVector = Icons.Rounded.SimCard,
+                                contentDescription = "SIM",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "INCOMING CALL",
+                                text = sim,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = WarmWhite,
-                                letterSpacing = 1.2.sp,
-                                fontWeight = FontWeight.SemiBold
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                        }
-                    }
-
-                    uiState.simLabel?.let { sim ->
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color(0xFF2A2621)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SimCard,
-                                    contentDescription = "SIM",
-                                    tint = MutedSand,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = sim,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MutedSand,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(42.dp))
+                Spacer(modifier = Modifier.height(32.dp))
 
-                // Avatar with subtle pulsing ring
                 Box(
-                    modifier = Modifier.size(164.dp),
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (hasSavedName) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(124.dp)
-                            .graphicsLayer {
-                                scaleX = pulseScale
-                                scaleY = pulseScale
-                                alpha = pulseAlpha
-                            }
-                            .border(2.dp, SageRing, CircleShape)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(124.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF24382A))
-                            .border(2.dp, SageRing.copy(alpha = 0.45f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val bmp = photoBitmap
-                        if (bmp != null) {
-                            Image(
-                                bitmap = bmp,
-                                contentDescription = primaryTitle,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else if (hasSavedName) {
-                            Text(
-                                text = primaryTitle.firstOrNull()?.uppercaseChar()?.toString() ?: "#",
-                                fontSize = 46.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = WarmWhite
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Person,
-                                contentDescription = null,
-                                tint = SageRing,
-                                modifier = Modifier.size(58.dp)
-                            )
-                        }
+                    val bmp = photoBitmap
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp,
+                            contentDescription = primaryTitle,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else if (hasSavedName) {
+                        Text(
+                            text = primaryTitle.firstOrNull()?.uppercaseChar()?.toString() ?: "#",
+                            style = MaterialTheme.typography.displayMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(46.dp)
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
                     text = primaryTitle,
-                    fontSize = 30.sp,
-                    lineHeight = 36.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = WarmWhite,
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -340,44 +252,74 @@ fun IncomingCallView(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = secondaryNumber,
-                        fontSize = 18.sp,
-                        color = MutedSand,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 } else {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF2E2A20)
+                        color = MaterialTheme.colorScheme.tertiaryContainer
                     ) {
                         Text(
-                            text = "Unsaved number",
+                            text = "Unsaved",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFD9C398),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                         )
                     }
                 }
             }
 
-            // Bottom section: Secondary pills + Dual Swipe-Up / Tap controls
+            // Lower-middle: Minimal circular Decline / Answer controls + secondary actions below
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
                 ) {
-                    SecondaryIncomingPill(
+                    MinimalSwipeCallControl(
+                        icon = Icons.Rounded.CallEnd,
+                        label = "Decline",
+                        contentDesc = "Decline call. Swipe up or tap.",
+                        circleColor = MaterialTheme.colorScheme.error,
+                        iconTint = MaterialTheme.colorScheme.onError,
+                        enabled = !actionTriggered,
+                        onTrigger = safeDecline
+                    )
+
+                    MinimalSwipeCallControl(
+                        icon = Icons.Rounded.Call,
+                        label = "Answer",
+                        contentDesc = "Answer call. Swipe up or tap.",
+                        circleColor = MaterialTheme.colorScheme.primary,
+                        iconTint = MaterialTheme.colorScheme.onPrimary,
+                        enabled = !actionTriggered,
+                        onTrigger = safeAnswer
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+                ) {
+                    SecondaryActionChip(
                         icon = Icons.AutoMirrored.Rounded.Message,
                         label = "Reply with message",
                         active = false,
                         onClick = { showReplySheet = true }
                     )
-                    SecondaryIncomingPill(
+                    SecondaryActionChip(
                         icon = Icons.Rounded.NotificationsOff,
                         label = if (isSilenced) "Silenced" else "Silence",
                         active = isSilenced,
@@ -389,45 +331,6 @@ fun IncomingCallView(
                         }
                     )
                 }
-
-                Spacer(modifier = Modifier.height(28.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    SwipeCallControl(
-                        icon = Icons.Rounded.CallEnd,
-                        label = "DECLINE",
-                        contentDesc = "Decline call. Tap or swipe up.",
-                        circleColor = ClayDecline,
-                        trackColor = ClayDeclineSoft,
-                        chevronOffset = chevronOffset,
-                        enabled = !actionTriggered,
-                        onTrigger = safeDecline
-                    )
-
-                    SwipeCallControl(
-                        icon = Icons.Rounded.Call,
-                        label = "ANSWER",
-                        contentDesc = "Answer call. Tap or swipe up.",
-                        circleColor = SageAnswer,
-                        trackColor = SageAnswerSoft,
-                        chevronOffset = chevronOffset,
-                        enabled = !actionTriggered,
-                        onTrigger = safeAnswer
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Swipe up or tap to respond",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MutedSand.copy(alpha = 0.72f)
-                )
             }
         }
     }
@@ -435,8 +338,8 @@ fun IncomingCallView(
     if (showReplySheet) {
         ModalBottomSheet(
             onDismissRequest = { showReplySheet = false },
-            containerColor = Color(0xFF1A221C),
-            contentColor = WarmWhite
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(
                 modifier = Modifier
@@ -446,8 +349,7 @@ fun IncomingCallView(
             ) {
                 Text(
                     text = "Reply with message",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = WarmWhite
+                    style = MaterialTheme.typography.titleLarge
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -457,11 +359,11 @@ fun IncomingCallView(
                         "Your carrier may not support quick-reply rejection; the call will still be declined."
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MutedSand
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(14.dp))
 
-                QuickRejectMessages.forEach { msg ->
+                QuickRejectMessages.forEachIndexed { index, msg ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -473,23 +375,24 @@ fun IncomingCallView(
                                     onDeclineWithMessage(msg)
                                 }
                             }
-                            .padding(vertical = 13.dp, horizontal = 8.dp),
+                            .padding(vertical = 12.dp, horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Message,
                             contentDescription = null,
-                            tint = SageRing,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = msg,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = WarmWhite
+                            style = MaterialTheme.typography.bodyLarge
                         )
                     }
-                    HorizontalDivider(color = Color(0xFF2B352D))
+                    if (index < QuickRejectMessages.lastIndex) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -501,15 +404,9 @@ fun IncomingCallView(
                     OutlinedTextField(
                         value = customMessage,
                         onValueChange = { customMessage = it },
-                        placeholder = { Text("Custom message", color = MutedSand.copy(alpha = 0.7f)) },
+                        placeholder = { Text("Custom message") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = SageRing,
-                            unfocusedBorderColor = Color(0xFF39463B),
-                            focusedTextColor = WarmWhite,
-                            unfocusedTextColor = WarmWhite
-                        ),
                         modifier = Modifier.weight(1f)
                     )
                     Button(
@@ -526,8 +423,8 @@ fun IncomingCallView(
                         enabled = customMessage.isNotBlank(),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = SageAnswer,
-                            contentColor = WarmWhite
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text("Send")
@@ -539,34 +436,35 @@ fun IncomingCallView(
 }
 
 @Composable
-private fun SecondaryIncomingPill(
+private fun SecondaryActionChip(
     icon: ImageVector,
     label: String,
     active: Boolean,
     onClick: () -> Unit
 ) {
     Surface(
+        onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = if (active) Color(0xFF2D4233) else Color(0xFF1F2B22),
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .clickable(onClick = onClick)
+        color = if (active) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (active) SageRing else WarmWhite,
+                tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (active) SageRing else WarmWhite,
+                color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
         }
@@ -574,123 +472,83 @@ private fun SecondaryIncomingPill(
 }
 
 @Composable
-private fun SwipeCallControl(
+private fun MinimalSwipeCallControl(
     icon: ImageVector,
     label: String,
     contentDesc: String,
     circleColor: Color,
-    trackColor: Color,
-    chevronOffset: Float,
+    iconTint: Color,
     enabled: Boolean,
     onTrigger: () -> Unit
 ) {
     val density = LocalDensity.current
-    val maxDragPx = with(density) { 86.dp.toPx() }
+    val maxDragPx = with(density) { 64.dp.toPx() }
     val triggerThresholdPx = maxDragPx * 0.65f
 
     var rawOffsetY by remember { mutableFloatStateOf(0f) }
     val animatedOffsetY by animateFloatAsState(
         targetValue = rawOffsetY,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "swipe_offset"
+        label = "minimal_swipe_offset"
     )
-    val progress = (abs(animatedOffsetY) / maxDragPx).coerceIn(0f, 1f)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.semantics {
-            contentDescription = contentDesc
-            role = Role.Button
-        }
-    ) {
-        // Vertical gesture capsule
-        Box(
-            modifier = Modifier
-                .width(80.dp)
-                .height(166.dp)
-                .clip(RoundedCornerShape(50))
-                .background(trackColor.copy(alpha = 0.45f + progress * 0.45f))
-                .border(
-                    width = 1.dp,
-                    color = circleColor.copy(alpha = 0.25f + progress * 0.55f),
-                    shape = RoundedCornerShape(50)
-                )
-                .pointerInput(enabled) {
-                    if (!enabled) return@pointerInput
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            if (abs(rawOffsetY) >= triggerThresholdPx) {
-                                onTrigger()
-                            } else {
-                                rawOffsetY = 0f
-                            }
-                        },
-                        onDragCancel = { rawOffsetY = 0f },
-                        onVerticalDrag = { change, dragAmount ->
-                            change.consume()
-                            rawOffsetY = (rawOffsetY + dragAmount).coerceIn(-maxDragPx, 0f)
+        modifier = Modifier
+            .semantics {
+                contentDescription = contentDesc
+                role = Role.Button
+            }
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectVerticalDragGestures(
+                    onDragEnd = {
+                        if (abs(rawOffsetY) >= triggerThresholdPx) {
+                            onTrigger()
+                        } else {
+                            rawOffsetY = 0f
                         }
-                    )
-                },
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            // Subtle upward chevron hints
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 18.dp)
-                    .graphicsLayer {
-                        translationY = chevronOffset
-                        alpha = (1f - progress * 1.4f).coerceIn(0f, 0.7f)
                     },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = circleColor,
-                    modifier = Modifier.size(22.dp)
-                )
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = circleColor.copy(alpha = 0.55f),
-                    modifier = Modifier
-                        .size(22.dp)
-                        .offset(y = (-10).dp)
+                    onDragCancel = { rawOffsetY = 0f },
+                    onVerticalDrag = { change, dragAmount ->
+                        change.consume()
+                        rawOffsetY = (rawOffsetY + dragAmount).coerceIn(-maxDragPx, 0f)
+                    }
                 )
             }
-
-            // Draggable + Tappable circular action puck
-            Box(
-                modifier = Modifier
-                    .padding(bottom = 5.dp)
-                    .offset { IntOffset(0, animatedOffsetY.roundToInt()) }
-                    .size(70.dp)
-                    .clip(CircleShape)
-                    .background(circleColor)
-                    .clickable(enabled = enabled, onClick = onTrigger),
-                contentAlignment = Alignment.Center
-            ) {
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowUp,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Surface(
+            onClick = { if (enabled) onTrigger() },
+            shape = CircleShape,
+            color = circleColor,
+            modifier = Modifier
+                .offset { IntOffset(0, animatedOffsetY.roundToInt()) }
+                .size(68.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = WarmWhite,
-                    modifier = Modifier.size(32.dp)
+                    tint = iconTint,
+                    modifier = Modifier.size(30.dp)
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-            color = WarmWhite
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
