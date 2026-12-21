@@ -116,28 +116,37 @@ fun CreateContactScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .safeDrawingPadding()
         ) {
-            IconButton(onClick = onCancel) {
-                Icon(Icons.Rounded.Close, contentDescription = "Cancel")
-            }
-            Text(
-                text = if (initialPhoneNumber.isNotBlank()) "Save contact" else "Create contact",
-                style = MaterialTheme.typography.titleLarge,
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 4.dp)
-            )
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onCancel) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Cancel",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                Text(
+                    text = if (initialPhoneNumber.isNotBlank()) "Save contact" else "Create contact",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp)
+                )
             Button(
                 onClick = { performSave(allowDuplicate = false) },
                 enabled = !isSaving,
@@ -289,6 +298,7 @@ fun CreateContactScreen(
                     )
                 }
             }
+        }
         }
     }
 
