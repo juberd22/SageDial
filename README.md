@@ -46,7 +46,13 @@ A modern, lightweight, privacy-conscious Android dialer built with **Kotlin**, *
 
 ## Screenshots
 
-See [`docs/screenshots/`](docs/screenshots/README.md) for screenshot slots. *(No real phone numbers or personal data should ever be included in committed screenshots.)*
+Captured directly from a **Nothing Phone 3a Pro** running the signed `v1.0.0` release build (dark theme, dummy number only, zero personal data):
+
+| Main Dialer Keypad | Direct WhatsApp, SMS & Save | Settings |
+| :---: | :---: | :---: |
+| ![SageDial main dialer keypad](docs/screenshots/dialer.png) | ![SageDial active dialer with dummy number](docs/screenshots/whatsapp.png) | ![SageDial settings screen](docs/screenshots/settings.png) |
+
+*Additional screens (`recents.png`, `contacts.png`, `call-details.png`, `create-contact.png`, `incoming-call.png`) were intentionally omitted to avoid exposing real personal contacts, call history, or account email addresses. See [`docs/screenshots/README.md`](docs/screenshots/README.md).*
 
 ---
 
