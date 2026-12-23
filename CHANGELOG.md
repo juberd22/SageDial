@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.2.1] - 2026-12-23
+
+### Fixed
+- **CNAP caller-name priority:** Reversed the incoming caller-name resolution order in `CallManager` so a **saved local contact name** (`ContactsContract.PhoneLookup`) always takes priority over carrier-supplied **CNAP** (`Call.Details.callerDisplayName`). CNAP (including international-call labels) is now used as fallback when no saved contact matches, followed by the phone number.
+- Applied consistent contact-first resolution across the full-screen incoming call UI, heads-up/ongoing call notifications, secondary call banner, and conference participant rows.
+- Added exact `PhoneLookup` candidate matching for Indian `+91`, `91`, trunk `0`, and formatted numbers (spaces/hyphens), graceful `READ_CONTACTS` denial handling, and cache clearing when all calls end so temporary caller-name data is not retained.
+
+## [1.2.0] - 2026-12-23
+
+### Added
+- **Incoming & ongoing call notification system (`CallNotificationManager` & `CallActionReceiver`):**
+  - Dedicated `sagedial_incoming_calls` (`IMPORTANCE_HIGH`, silent so Android Telecom plays the system ringtone) and `sagedial_ongoing_calls` (`IMPORTANCE_LOW`) notification channels.
+  - Native `NotificationCompat.CallStyle` heads-up banners and lock-screen alerts with muted sage green branding, circular contact avatar (cached off main thread, `<= 128 px`), and **Accept / Decline / Hang up** actions using `FLAG_IMMUTABLE` `PendingIntent`s.
+  - **Context-aware presentation:** Uses `PowerManager.isInteractive` and `KeyguardManager.isKeyguardLocked` to show the full-screen incoming call screen when the device is idle/locked (and `canUseFullScreenIntent()` is allowed on Android 14+), and shows a compact heads-up banner when actively using another app.
+  - **Survives Recents swipe-away:** Driven directly by Android Telecom's `InCallService` binding — no permanently running foreground service.
+  - Added non-exported `CallActionReceiver` (`android:exported="false"`) delegating directly to `CallManager`.
+  - Added **Incoming call notifications** status/permission row in **Settings** for `POST_NOTIFICATIONS` (Android 13+) and full-screen intent settings (Android 14+).
+
+### Permissions Added
+- `POST_NOTIFICATIONS` (runtime permission on Android 13+ for incoming/ongoing call notifications).
+- `USE_FULL_SCREEN_INTENT` (allows full-screen incoming call UI on idle/locked screens when permitted by Android 14+).
+
 ## [1.1.0] - 2026-12-21
 
 ### Changed

@@ -32,6 +32,8 @@ SageDial has **not** been independently security-audited or security-certified.
 - `READ_CALL_LOG` — On-device Recents history and Call Details screen.
 - `READ_CONTACTS` — On-device contact search, T9 matching, caller names, and photos.
 - `WRITE_CONTACTS` — Requested at runtime only when saving a contact locally.
+- `POST_NOTIFICATIONS` — Requested on Android 13+ to display heads-up incoming-call and ongoing-call notifications.
+- `USE_FULL_SCREEN_INTENT` — Enables full-screen incoming-call UI when the device is idle or locked (gated by Android 14+ `canUseFullScreenIntent()`).
 - `VIBRATE` — Optional keypad haptic feedback.
 - `BIND_INCALL_SERVICE` — Required by Android for selectable default Phone app support (`ROLE_DIALER`).
 

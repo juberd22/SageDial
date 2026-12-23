@@ -104,6 +104,8 @@ Captured directly from a **Nothing Phone 3a Pro** running the signed `v1.0.0` re
 | `READ_CALL_LOG` | Loads recent calls on-device for the Recents tab and Call Details screen. |
 | `READ_CONTACTS` | Enables contact search, T9 dialing, saved-name resolution, and caller photos/names on-device. |
 | `WRITE_CONTACTS` | Requested **only** when the user explicitly saves a contact via the Create/Save Contact screen. |
+| `POST_NOTIFICATIONS` | Displays heads-up incoming-call banners and ongoing-call notifications on Android 13+. |
+| `USE_FULL_SCREEN_INTENT` | Shows the full-screen incoming-call UI when the phone is idle/locked (respects Android 14+ restrictions). |
 | `VIBRATE` | Provides optional keypad haptic feedback. |
 | `BIND_INCALL_SERVICE` *(service permission)* | Required by Android so SageDial can act as a selectable default Phone app (`ROLE_DIALER`). |
 

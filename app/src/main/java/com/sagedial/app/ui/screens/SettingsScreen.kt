@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PhoneInTalk
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Speed
@@ -56,9 +57,12 @@ import com.sagedial.app.util.SimAccount
 fun SettingsScreen(
     settings: UserSettings,
     isDefaultDialer: Boolean,
+    hasNotificationPermission: Boolean,
+    canUseFullScreenIntent: Boolean,
     simAccounts: List<SimAccount>,
     hasPhoneStatePermission: Boolean,
     onRequestSetDefaultDialer: () -> Unit,
+    onOpenCallNotificationsSettings: () -> Unit,
     onDirectCallChange: (Boolean) -> Unit,
     onDefaultSimChange: (String?) -> Unit,
     onRequestSimPermission: () -> Unit,
@@ -122,6 +126,48 @@ fun SettingsScreen(
                                 "Tap to manage default apps in Android Settings"
                             } else {
                                 "Makes Android show SageDial as a Phone app option"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenCallNotificationsSettings)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsActive,
+                        contentDescription = null,
+                        tint = if (hasNotificationPermission && canUseFullScreenIntent) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.tertiary
+                        },
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Incoming call notifications", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = when {
+                                !hasNotificationPermission -> "Notifications disabled — tap to enable heads-up banners"
+                                !canUseFullScreenIntent -> "Heads-up enabled · tap to allow full-screen lock-screen calls"
+                                else -> "Heads-up banners & full-screen idle alerts enabled"
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -171,13 +171,24 @@ object CallManager {
 
     private fun callIdFor(call: Call): String = System.identityHashCode(call).toString()
 
+    private fun lookupCacheKey(rawNumber: String): String {
+        val cleaned = rawNumber.filter { it.isDigit() }
+        return if (cleaned.length >= 10) cleaned.takeLast(10) else rawNumber.trim()
+    }
+
+    private fun resolveDisplayName(rawNumber: String, telecomDisplayName: String?): String? {
+        val cachedName = if (rawNumber.isNotBlank()) lookupCache[lookupCacheKey(rawNumber)]?.first else null
+        return cachedName?.takeIf { it.isNotBlank() }
+            ?: telecomDisplayName?.takeIf { it.isNotBlank() }
+    }
+
     private fun displayTitleFor(call: Call): String {
         val details = call.details
-        val name = details?.callerDisplayName?.takeIf { it.isNotBlank() }
         val number = details?.handle?.schemeSpecificPart.orEmpty()
+        val resolved = resolveDisplayName(number, details?.callerDisplayName)
         return when {
             isConferenceCall(call) -> "Conference call"
-            name != null -> name
+            resolved != null -> resolved
             number.isNotBlank() -> number
             else -> "Unknown"
         }
@@ -186,6 +197,7 @@ object CallManager {
     fun attachService(inCallService: SageInCallService) {
         runOnMain {
             service = inCallService
+            CallNotificationManager.ensureChannels(inCallService)
             inCallService.calls?.forEach { existingCall ->
                 if (!isTerminalState(readCallState(existingCall))) {
                     registerAndTrackCall(existingCall)
@@ -199,6 +211,9 @@ object CallManager {
         runOnMain {
             if (service === inCallService) {
                 clearAllTrackedCalls()
+                lookupCache.clear()
+                pendingLookups.clear()
+                CallNotificationManager.cancelAll(inCallService)
                 service = null
                 _uiState.value = ActiveCallUiState(hasCall = false, callState = Call.STATE_DISCONNECTED)
                 _closeUiEvents.tryEmit(Unit)
@@ -241,15 +256,36 @@ object CallManager {
 
             val svc = service
             if (svc != null && hasAnyLiveCall() && !isInCallActivityVisible) {
-                val intent = Intent(svc, InCallActivity::class.java).apply {
-                    addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                    )
+                val isIncomingRinging = state == Call.STATE_RINGING
+                val shouldLaunchFullScreen = when {
+                    // Outgoing calls initiated by the user always open the call screen.
+                    !isIncomingRinging -> true
+                    // Incoming calls: launch full-screen ONLY when device is idle/locked AND Android permits it.
+                    CallNotificationManager.isDeviceIdleOrLocked(svc) &&
+                        CallNotificationManager.canUseFullScreenIntent(svc) -> true
+                    // Device is actively in use OR full-screen intent is restricted: rely on heads-up notification.
+                    !CallNotificationManager.hasNotificationPermission(svc) -> {
+                        // Graceful fallback if notifications are denied so the user isn't blinded to calls.
+                        CallNotificationManager.isDeviceIdleOrLocked(svc)
+                    }
+                    else -> false
                 }
-                svc.startActivity(intent)
+
+                if (shouldLaunchFullScreen) {
+                    val intent = Intent(svc, InCallActivity::class.java).apply {
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                        )
+                    }
+                    try {
+                        svc.startActivity(intent)
+                    } catch (_: Exception) {
+                        // Notification remains available as fallback
+                    }
+                }
             }
         }
     }
@@ -370,11 +406,18 @@ object CallManager {
         participantCallsById.clear()
 
         if (selected == null) {
+            lookupCache.clear()
+            pendingLookups.clear()
             _uiState.value = ActiveCallUiState(
                 hasCall = false,
                 callState = Call.STATE_DISCONNECTED,
                 activeCallCount = 0
             )
+            service?.applicationContext?.let { appCtx ->
+                lookupExecutor.execute {
+                    CallNotificationManager.cancelAll(appCtx)
+                }
+            }
             if (notifyCloseIfEmpty) {
                 _closeUiEvents.tryEmit(Unit)
             }
@@ -385,15 +428,23 @@ object CallManager {
         val state = readCallState(selected, details)
         val isConf = isConferenceCall(selected)
         val number = details?.handle?.schemeSpecificPart.orEmpty()
-        val cachedLookup = if (!isConf && number.isNotBlank()) lookupCache[number] else null
-        val callerName = details?.callerDisplayName?.takeIf { it.isNotBlank() }
-            ?: cachedLookup?.first
+        val cacheKey = if (number.isNotBlank()) lookupCacheKey(number) else ""
+        val cachedLookup = if (!isConf && cacheKey.isNotEmpty()) lookupCache[cacheKey] else null
+        // Priority: 1) Saved local contact name, 2) Telecom CNAP / callerDisplayName (incl. intl label), 3) phone number
+        val callerName = resolveDisplayName(number, details?.callerDisplayName)
         val callerPhotoUri = cachedLookup?.second
         val simLabel = resolveSimLabel(details)
         val canRespondViaText = hasCapability(selected, Call.Details.CAPABILITY_RESPOND_VIA_TEXT)
 
-        if (!isConf && number.isNotBlank() && !lookupCache.containsKey(number)) {
+        if (!isConf && number.isNotBlank() && !lookupCache.containsKey(cacheKey)) {
             triggerBackgroundLookup(number)
+        }
+        // Also resolve secondary call contact name off the main thread so swap banner matches.
+        if (secondary != null && !isConferenceCall(secondary)) {
+            val secNum = secondary.details?.handle?.schemeSpecificPart.orEmpty()
+            if (secNum.isNotBlank() && !lookupCache.containsKey(lookupCacheKey(secNum))) {
+                triggerBackgroundLookup(secNum)
+            }
         }
 
         val isOnHold = state == Call.STATE_HOLDING
@@ -417,8 +468,11 @@ object CallManager {
                     val id = callIdFor(child)
                     participantCallsById[id] = child
                     val cDetails = child.details
-                    val cName = cDetails?.callerDisplayName?.takeIf { it.isNotBlank() }
                     val cNumber = cDetails?.handle?.schemeSpecificPart.orEmpty()
+                    if (cNumber.isNotBlank() && !lookupCache.containsKey(lookupCacheKey(cNumber))) {
+                        triggerBackgroundLookup(cNumber)
+                    }
+                    val cName = resolveDisplayName(cNumber, cDetails?.callerDisplayName)
                     ConferenceParticipantUi(
                         id = id,
                         displayTitle = cName ?: cNumber.ifBlank { "Participant" },
@@ -449,7 +503,7 @@ object CallManager {
         @Suppress("DEPRECATION")
         val audioState = service?.callAudioState
 
-        _uiState.value = ActiveCallUiState(
+        val newState = ActiveCallUiState(
             hasCall = true,
             number = number,
             callerName = if (isConf) "Conference call (${participants.size.coerceAtLeast(2)})" else callerName,
@@ -470,6 +524,14 @@ object CallManager {
             secondaryCall = secondaryUi,
             participants = participants
         )
+        _uiState.value = newState
+
+        // Update incoming/ongoing notification off the main thread to avoid blocking UI on avatar decode.
+        service?.applicationContext?.let { appCtx ->
+            lookupExecutor.execute {
+                CallNotificationManager.showOrUpdateNotification(appCtx, newState)
+            }
+        }
     }
 
     private fun resolveSimLabel(details: Call.Details?): String? {
@@ -484,39 +546,91 @@ object CallManager {
         }
     }
 
+    private fun buildLookupCandidates(rawNumber: String): List<String> {
+        val candidates = linkedSetOf<String>()
+        val trimmed = rawNumber.trim()
+        if (trimmed.isNotEmpty()) candidates.add(trimmed)
+
+        val digitsOnly = trimmed.filter { it.isDigit() }
+        val hasPlus = trimmed.startsWith("+")
+        if (digitsOnly.isNotEmpty()) {
+            candidates.add(if (hasPlus) "+$digitsOnly" else digitsOnly)
+        }
+        // Handle common Indian domestic / +91 / 91 / trunk-0 variants via exact PhoneLookup
+        if (digitsOnly.length == 10) {
+            candidates.add("+91$digitsOnly")
+            candidates.add("0$digitsOnly")
+        } else if (digitsOnly.length == 12 && digitsOnly.startsWith("91")) {
+            val local10 = digitsOnly.substring(2)
+            candidates.add("+$digitsOnly")
+            candidates.add(local10)
+            candidates.add("0$local10")
+        } else if (digitsOnly.length == 11 && digitsOnly.startsWith("0")) {
+            val local10 = digitsOnly.substring(1)
+            candidates.add(local10)
+            candidates.add("+91$local10")
+        }
+        return candidates.toList()
+    }
+
     private fun triggerBackgroundLookup(number: String) {
         val svc = service ?: return
-        if (!pendingLookups.add(number)) return
+        val cacheKey = lookupCacheKey(number)
+        if (cacheKey.isEmpty() || !pendingLookups.add(cacheKey)) return
         val appContext = svc.applicationContext
+        val hasReadContacts = androidx.core.content.ContextCompat.checkSelfPermission(
+            appContext,
+            android.Manifest.permission.READ_CONTACTS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!hasReadContacts) {
+            pendingLookups.remove(cacheKey)
+            return
+        }
+
         lookupExecutor.execute {
-            val resolved: Pair<String?, String?> = try {
-                val uri = ContactsContract.PhoneLookup.CONTENT_FILTER_URI.buildUpon()
-                    .appendPath(number)
-                    .build()
-                appContext.contentResolver.query(
-                    uri,
-                    arrayOf(
-                        ContactsContract.PhoneLookup.DISPLAY_NAME,
-                        ContactsContract.PhoneLookup.PHOTO_URI
-                    ),
-                    null,
-                    null,
-                    null
-                )?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        cursor.getString(0) to cursor.getString(1)
-                    } else {
-                        null to null
+            var resolved: Pair<String?, String?> = null to null
+            for (candidate in buildLookupCandidates(number)) {
+                val match = try {
+                    val uri = ContactsContract.PhoneLookup.CONTENT_FILTER_URI.buildUpon()
+                        .appendPath(candidate)
+                        .build()
+                    appContext.contentResolver.query(
+                        uri,
+                        arrayOf(
+                            ContactsContract.PhoneLookup.DISPLAY_NAME,
+                            ContactsContract.PhoneLookup.PHOTO_URI
+                        ),
+                        null,
+                        null,
+                        null
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            cursor.getString(0) to cursor.getString(1)
+                        } else {
+                            null
+                        }
                     }
-                } ?: (null to null)
-            } catch (_: Exception) {
-                null to null
+                } catch (_: SecurityException) {
+                    null
+                } catch (_: Exception) {
+                    null
+                }
+                if (match != null && !match.first.isNullOrBlank()) {
+                    resolved = match
+                    break
+                }
             }
 
             runOnMain {
-                pendingLookups.remove(number)
-                lookupCache[number] = resolved
-                if (_uiState.value.hasCall && _uiState.value.number == number) {
+                pendingLookups.remove(cacheKey)
+                // Only cache & re-emit if a live call is still active (never retain after call ends).
+                if (!hasAnyLiveCall()) return@runOnMain
+                lookupCache[cacheKey] = resolved
+                val needsUpdate = trackedCalls.any {
+                    val callNum = it.details?.handle?.schemeSpecificPart.orEmpty()
+                    callNum.isNotBlank() && lookupCacheKey(callNum) == cacheKey
+                }
+                if (needsUpdate) {
                     reconcileAndEmit(notifyCloseIfEmpty = false)
                 }
             }

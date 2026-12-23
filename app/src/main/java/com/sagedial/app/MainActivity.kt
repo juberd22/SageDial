@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sagedial.app.data.BlockedEntry
 import com.sagedial.app.data.BlockedNumbersRepository
+import com.sagedial.app.call.CallNotificationManager
 import com.sagedial.app.data.CallLogRepository
 import com.sagedial.app.data.ContactsRepository
 import com.sagedial.app.data.CountryCode
@@ -82,6 +83,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        CallNotificationManager.ensureChannels(applicationContext)
         pendingIncomingNumber = extractNumberFromIntent(intent)
 
         val prefsRepository = PreferencesRepository(applicationContext)
@@ -160,6 +162,12 @@ private fun SageDialApp(
     var pendingDirectCallNumber by remember { mutableStateOf<String?>(null) }
 
     var isDefaultDialer by remember { mutableStateOf(IntentHelper.isDefaultDialer(context)) }
+    var hasNotificationPermission by remember {
+        mutableStateOf(CallNotificationManager.hasNotificationPermission(context))
+    }
+    var canUseFullScreenIntent by remember {
+        mutableStateOf(CallNotificationManager.canUseFullScreenIntent(context))
+    }
     var hasPhoneStatePermission by remember {
         mutableStateOf(IntentHelper.hasReadPhoneStatePermission(context))
     }
@@ -236,6 +244,8 @@ private fun SageDialApp(
 
     fun refreshDeviceState() {
         isDefaultDialer = IntentHelper.isDefaultDialer(context)
+        hasNotificationPermission = CallNotificationManager.hasNotificationPermission(context)
+        canUseFullScreenIntent = CallNotificationManager.canUseFullScreenIntent(context)
         hasPhoneStatePermission = IntentHelper.hasReadPhoneStatePermission(context)
         hasCallLogPermission = androidx.core.content.ContextCompat.checkSelfPermission(
             context,
@@ -331,6 +341,12 @@ private fun SageDialApp(
                 Toast.LENGTH_SHORT
             ).show()
         }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        refreshDeviceState()
     }
 
     val defaultDialerLauncher = rememberLauncherForActivityResult(
@@ -587,6 +603,8 @@ private fun SageDialApp(
                 DialerTab.SETTINGS -> SettingsScreen(
                     settings = settings,
                     isDefaultDialer = isDefaultDialer,
+                    hasNotificationPermission = hasNotificationPermission,
+                    canUseFullScreenIntent = canUseFullScreenIntent,
                     simAccounts = simAccounts,
                     hasPhoneStatePermission = hasPhoneStatePermission,
                     onRequestSetDefaultDialer = {
@@ -599,6 +617,17 @@ private fun SageDialApp(
                             } else {
                                 IntentHelper.openDefaultAppsSettings(context)
                             }
+                        }
+                    },
+                    onOpenCallNotificationsSettings = {
+                        if (!hasNotificationPermission &&
+                            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                        ) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else if (!canUseFullScreenIntent) {
+                            IntentHelper.openFullScreenIntentSettings(context)
+                        } else {
+                            IntentHelper.openAppNotificationSettings(context)
                         }
                     },
                     onDirectCallChange = { enabled ->
